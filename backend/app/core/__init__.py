@@ -1,1 +1,1 @@
-"""Core application utilities."""
+# app/core/__init__.py

@@ -1,0 +1,129 @@
+{
+  "login_fm": {
+    "status": 200,
+    "body": {
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJyb2xlX2lkIjoxLCJleHAiOjE3ODM5MzQ3MDV9.JiCsAVkpSOH8knazOi0im_wLpGPTeJJAN18Rza0jXfY",
+      "token_type": "bearer",
+      "user": {
+        "id": 1,
+        "name": "Fleet Manager User",
+        "email": "fleetmanager@test.com",
+        "role_id": 1,
+        "role_name": "Fleet Manager",
+        "status": "Active"
+      }
+    }
+  },
+  "unauth_access": {
+    "status": 401,
+    "body": {
+      "detail": "Not authenticated"
+    }
+  },
+  "rbac_blocked": {
+    "status": 403,
+    "body": {
+      "detail": "Insufficient permissions on module 'Fleet'. Required: Edit, your level: None."
+    }
+  },
+  "vehicle_duplicate": {
+    "status": 409,
+    "body": {
+      "detail": "Registration number 'DUP-123' already exists."
+    }
+  },
+  "sql_driver_statuses": [
+    {
+      "id": 1,
+      "name": "Driver 1",
+      "status": "Available"
+    },
+    {
+      "id": 2,
+      "name": "Driver 2",
+      "status": "Available"
+    },
+    {
+      "id": 4,
+      "name": "Driver 4",
+      "status": "Available"
+    },
+    {
+      "id": 3,
+      "name": "Driver 3",
+      "status": "Suspended"
+    }
+  ],
+  "sql_vehicle_statuses": [
+    {
+      "id": 1,
+      "registration_number": "GJ27CG2084",
+      "status": "Retired"
+    },
+    {
+      "id": 2,
+      "registration_number": "GJ27CD2084",
+      "status": "In Shop"
+    },
+    {
+      "id": 3,
+      "registration_number": "GJ27FG2084",
+      "status": "Available"
+    },
+    {
+      "id": 4,
+      "registration_number": "DUP-123",
+      "status": "Available"
+    }
+  ],
+  "available_dropdown_v": [],
+  "available_dropdown_d": [
+    1,
+    2,
+    4
+  ],
+  "dashboard_kpis": {
+    "active_vehicles": 3,
+    "available_vehicles": 2,
+    "in_maintenance_vehicles": 1,
+    "on_trip_vehicles": 0,
+    "retired_vehicles": 1,
+    "active_trips": 0,
+    "pending_trips": 6,
+    "drivers_on_duty": 0,
+    "fleet_utilization_pct": 0.0
+  },
+  "dashboard_filtered": [
+    {
+      "active_vehicles": 1,
+      "available_vehicles": 1,
+      "in_maintenance_vehicles": 0,
+      "on_trip_vehicles": 0,
+      "retired_vehicles": 0,
+      "active_trips": 0,
+      "pending_trips": 6,
+      "drivers_on_duty": 0,
+      "fleet_utilization_pct": 0.0
+    },
+    {
+      "active_vehicles": 2,
+      "available_vehicles": 2,
+      "in_maintenance_vehicles": 0,
+      "on_trip_vehicles": 0,
+      "retired_vehicles": 0,
+      "active_trips": 0,
+      "pending_trips": 6,
+      "drivers_on_duty": 0,
+      "fleet_utilization_pct": 0.0
+    }
+  ],
+  "sql_available_vehicles_count": 2,
+  "sql_active_trips_count": 6,
+  "csv_export": [
+    "id,trip_code,vehicle_id,driver_id,source,destination,cargo_weight_kg,status,start_odometer_km,final_odometer_km,distance_km,fuel_consumed_liters,revenue,created_at,dispatched_at,completed_at,cancelled_at\r",
+    "1,TR001,,,A,B,500.00,Draft,,,,,,2026-07-12 09:24:20.802681,,,\r",
+    "2,TR002,,,A,B,100.00,Draft,,,,,,2026-07-12 09:24:23.929583,,,\r",
+    "3,TR003,,,A,B,10.00,Draft,,,,,,2026-07-12 09:24:25.583321,,,\r",
+    "4,TR004,,,A,B,500.00,Draft,,,,,,2026-07-12 09:25:21.016574,,,\r"
+  ]
+}
