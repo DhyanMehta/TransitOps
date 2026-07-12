@@ -90,14 +90,81 @@
 - Backend MUST run inside a Python virtual environment. NEVER install
   packages globally, NEVER run uvicorn outside an activated venv.
 - Before any backend task (install, run, test), the workflow is strictly:
-  1. Check if backend/.venv exists. If not, create it: python -m venv .venv
-  2. Activate it (source .venv/bin/activate on Mac/Linux, .venv\Scripts\activate
+  1. Check if backend/venv exists. If not, create it: python -m venv venv
+  2. Activate it (source venv/bin/activate on Mac/Linux, .venv\Scripts\activate
      on Windows) — every terminal command for the backend runs inside this
      activated venv, no exceptions.
   3. Install/update dependencies: pip install -r requirements.txt
   4. Only then run the server: uvicorn app.main:app --reload
 - If requirements.txt changes (new dependency added), reinstall inside the
   venv immediately — do not leave the venv out of sync with requirements.txt.
-- Add backend/.venv/ to .gitignore — never commit the venv folder.
+- Add backend/venv/ to .gitignore — never commit the venv folder.
 - If a command is run and it's unclear whether the venv is active, verify
-  first (check `which python` points inside .venv) rather than assuming.
+  first (check `which python` points inside venv) rather than assuming.
+
+
+
+
+TransitOps — RULES.md
+
+Hard constraints. Read alongside CONTEXT.md and ENDPOINTS.md. If an instruction
+you're about to follow contradicts one of these, stop and flag it — do not proceed
+with a "reasonable" interpretation.
+
+Scope
+
+
+Backend only. Do not create, edit, or delete anything under frontend/ or any
+React/Vite files in this task.
+Do not build a signup endpoint. No public registration exists in this app.
+Do not build a role-permission update endpoint. Permissions are fixed at seed
+time — no PUT/PATCH for role_permissions, anywhere, under any role, ever.
+Do not build PDF export, email reminders, dark mode, document management, driver
+login, or any item listed under CONTEXT.md §10. If unsure whether something is
+in scope, check CONTEXT.md §9/§10 before writing it.
+
+
+Database
+
+
+Drop and recreate all tables from transitops_schema.sql exactly as written.
+Do not modify that file. Do not add columns "for flexibility."
+Never write directly to trips.distance_km — it is a generated column.
+Never write directly to vehicles odometer — there is no stored odometer column.
+Current odometer is always a computed query, never a field you set.
+Never expose users.password_hash in any API response, ever, under any
+serialization path.
+
+
+Business logic
+
+
+Status fields (vehicles.status, drivers.status, trips.status,
+maintenance_logs.status) are never set directly from a generic PUT/PATCH body.
+They only change through the specific cascade endpoints defined in
+ENDPOINTS.md (dispatch, complete, cancel, maintenance create/close, retire,
+suspend, reinstate).
+Every cascade that touches more than one table (dispatch, complete, cancel,
+maintenance create/close) must run inside a single atomic DB transaction. No
+partial writes on failure.
+Revenue is calculated once, at trip completion, and never recalculated later —
+not even if vehicles.rate_per_km changes afterward.
+Run the 5 dispatch preconditions (CONTEXT.md §7.1) in full before touching any
+row. Return the specific failing reason, not a generic 400.
+
+
+Code hygiene
+
+
+Separate routers (HTTP layer) from services (business logic/cascades). Cascade
+logic belongs in app/services/, not inline in route handlers — this is what
+keeps the transaction logic testable and prevents duplicate rule
+implementations drifting out of sync across endpoints.
+Every DB query goes through the ORM/parameterized queries. No raw string-built
+SQL, ever — this is a hard rule regardless of how "read-only" a query looks.
+All role/permission checks read from the seeded role_permissions table via a
+single shared dependency (app/core/permissions.py). Do not hardcode
+if role == "Fleet Manager" checks inside individual route handlers.
+If you find yourself about to add a field, table, endpoint, or status value not
+listed in CONTEXT.md, ENDPOINTS.md, or transitops_schema.sql — stop. Flag
+it instead of inventing it.

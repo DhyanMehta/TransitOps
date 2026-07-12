@@ -1,49 +1,47 @@
+"""Pydantic schemas for auth endpoints."""
 from __future__ import annotations
 
-from typing import Literal
-from uuid import UUID
+from datetime import datetime
+from typing import Dict, Optional
 
-from pydantic import BaseModel, EmailStr, Field
-
-
-class SignupRequest(BaseModel):
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=100)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-
-
-class VerifyOtpRequest(BaseModel):
-    email: EmailStr
-    otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
-
-
-class ResendOtpRequest(BaseModel):
-    email: EmailStr
+from pydantic import BaseModel, EmailStr
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=1, max_length=128)
+    password: str
 
 
-class UserResponse(BaseModel):
-    id: UUID
-    first_name: str
-    last_name: str
-    email: EmailStr
-    is_verified: bool
-
-
-class TokenResponse(BaseModel):
+class LoginResponse(BaseModel):
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
-    user: UserResponse
+    token_type: str = "bearer"
+    user: UserBrief
 
 
-class SignupResponse(BaseModel):
-    message: str
+class UserBrief(BaseModel):
+    id: int
+    name: str
+    email: str
+    role_id: int
+    role_name: str
+    status: str
+
+    model_config = {"from_attributes": True}
 
 
-class ResendOtpResponse(BaseModel):
-    message: str
+class MeResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    role_id: int
+    role_name: str
+    status: str
+    permissions: Dict[str, str]  # module -> access_level
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# Fix forward reference
+LoginResponse.model_rebuild()

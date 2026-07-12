@@ -1,26 +1,52 @@
+"""
+TransitOps FastAPI application — entry point.
+
+Router registration, CORS, lifespan events.
+"""
 from __future__ import annotations
 
 import logging
-from time import perf_counter
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.core.exceptions import DatabaseConfigurationError, register_exception_handlers
-from app.core.logging import configure_logging
-from app.db.init_db import init_db
-from app.db.session import dispose_engine, get_engine
+from app.core.database import dispose_engine
+
+# Import routers
 from app.routers.auth import router as auth_router
-from app.routers.health import router as health_router
+from app.routers.settings import router as settings_router
+from app.routers.vehicles import router as vehicles_router
+from app.routers.drivers import router as drivers_router
+from app.routers.trips import router as trips_router
+from app.routers.maintenance import router as maintenance_router
+from app.routers.fuel_expenses import router as fuel_expenses_router
+from app.routers.dashboard import router as dashboard_router
+from app.routers.reports import router as reports_router
 
 
-configure_logging()
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup/shutdown lifecycle."""
+    logger.info("TransitOps backend starting up...")
+    yield
+    await dispose_engine()
+    logger.info("TransitOps backend shut down.")
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    debug=settings.DEBUG,
+    lifespan=lifespan,
+)
+
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS or ["http://localhost:5173"],
@@ -29,57 +55,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.middleware("http")
-async def request_logging_middleware(request: Request, call_next):
-    started_at = perf_counter()
-    try:
-        response = await call_next(request)
-    except Exception:
-        logger.exception(
-            "request_error",
-            extra={
-                "method": request.method,
-                "path": request.url.path,
-            },
-        )
-        raise
-
-    duration_ms = round((perf_counter() - started_at) * 1000, 2)
-    logger.info(
-        "request_complete",
-        extra={
-            "method": request.method,
-            "path": request.url.path,
-            "status_code": response.status_code,
-            "duration_ms": duration_ms,
-            "client_host": request.client.host if request.client else None,
-        },
-    )
-    return response
-
-
-register_exception_handlers(app)
-app.include_router(health_router)
+# Register all routers
 app.include_router(auth_router)
+app.include_router(settings_router)
+app.include_router(vehicles_router)
+app.include_router(drivers_router)
+app.include_router(trips_router)
+app.include_router(maintenance_router)
+app.include_router(fuel_expenses_router)
+app.include_router(dashboard_router)
+app.include_router(reports_router)
 
 
-@app.on_event("startup")
-async def on_startup() -> None:
-    logger.info("application_startup", extra={"environment": settings.ENVIRONMENT})
-    try:
-        engine = get_engine()
-    except DatabaseConfigurationError:
-        logger.warning(
-            "database_not_configured",
-            extra={"detail": "DATABASE_URL is missing. Skipping table initialization."},
-        )
-        return
-
-    await init_db(engine)
-
-
-@app.on_event("shutdown")
-async def on_shutdown() -> None:
-    await dispose_engine()
-    logger.info("application_shutdown")
+@app.get("/api/health")
+async def health():
+    return {"status": "ok", "app": settings.APP_NAME}

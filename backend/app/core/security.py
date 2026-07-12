@@ -1,48 +1,40 @@
+"""
+Password hashing (passlib + bcrypt) and JWT encode/decode (python-jose).
+"""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 from app.core.config import get_settings
-from app.core.exceptions import AuthenticationError
 
+settings = get_settings()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+def hash_password(plain: str) -> str:
+    return pwd_context.hash(plain)
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+def verify_password(plain: str, hashed: str) -> bool:
+    return pwd_context.verify(plain, hashed)
 
 
-def create_access_token(
-    subject: str,
-    *,
-    expires_delta: timedelta | None = None,
-    additional_claims: dict[str, Any] | None = None,
-) -> str:
-    settings = get_settings()
-    expire_delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    now = datetime.now(timezone.utc)
-    payload: dict[str, Any] = {
-        "sub": subject,
-        "iat": now,
-        "exp": now + expire_delta,
-    }
-    if additional_claims:
-        payload.update(additional_claims)
-    return jwt.encode(payload, settings.get_jwt_secret(), algorithm=settings.JWT_ALGORITHM)
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+    to_encode["exp"] = expire
+    return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict[str, Any]:
-    settings = get_settings()
+def decode_access_token(token: str) -> dict | None:
+    """Returns the payload dict or None if invalid/expired."""
     try:
-        return jwt.decode(token, settings.get_jwt_secret(), algorithms=[settings.JWT_ALGORITHM])
-    except JWTError as exc:
-        raise AuthenticationError("Could not validate access token.") from exc
+        return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+    except JWTError:
+        return None
