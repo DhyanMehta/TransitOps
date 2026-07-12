@@ -202,7 +202,7 @@ INSERT INTO roles (name) VALUES
 
 -- Fleet Manager: Fleet + Maintenance = Edit, rest = View
 INSERT INTO role_permissions (role_id, module, access_level) VALUES
-    (1,'Dashboard','View'),(1,'Fleet','Edit'),(1,'Drivers','View'),
+    (1,'Dashboard','View'),(1,'Fleet','Edit'),(1,'Drivers','Edit'),
     (1,'Trips','View'),(1,'Maintenance','Edit'),(1,'FuelExpenses','View'),
     (1,'Analytics','View'),(1,'Settings','None');
 

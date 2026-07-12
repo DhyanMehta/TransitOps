@@ -1,51 +1,43 @@
+"""
+Application configuration via pydantic-settings.
+Reads all values from .env — no hardcoded secrets.
+"""
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any
+from typing import List, Optional
 
-from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Single source of truth for all env-driven config."""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        case_sensitive=True,
         extra="ignore",
-        case_sensitive=False,
     )
 
-    APP_NAME: str = "FastAPI Backend"
-    DEBUG: bool = False
-    ENVIRONMENT: str = "development"
-    DATABASE_URL: str = ""
-    JWT_SECRET: str = ""
+    # --- Database (Neon Postgres) ---
+    DATABASE_URL: str  # e.g. postgresql+asyncpg://...?ssl=require
+
+    # --- JWT ---
+    JWT_SECRET: str
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
-    CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
-    SMTP_HOST: str = ""
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASSWORD: str = ""
-    SMTP_FROM: str = ""
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
 
-    @field_validator("CORS_ORIGINS", mode="before")
-    @classmethod
-    def parse_cors_origins(cls, value: Any) -> list[str]:
-        if value is None or value == "":
-            return []
-        if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
-        return list(value)
+    # --- App ---
+    APP_NAME: str = "TransitOps"
+    DEBUG: bool = False
+    CORS_ORIGINS: Optional[List[str]] = None
 
-    def get_database_url(self) -> str:
-        return self.DATABASE_URL.strip()
-
-    def get_jwt_secret(self) -> str:
-        secret = self.JWT_SECRET.strip()
-        return secret or "dev-only-change-me"
+    # --- Account lockout ---
+    MAX_FAILED_LOGIN_ATTEMPTS: int = 5
+    LOCKOUT_DURATION_MINUTES: int = 15
 
 
-@lru_cache(maxsize=1)
+@lru_cache()
 def get_settings() -> Settings:
     return Settings()
