@@ -1,10 +1,18 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { AppShell } from "@/components/AppShell";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { HomePage } from "@/pages/HomePage";
+import { TransitOpsProvider } from "@/context/TransitOpsContext";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { DriversPage } from "@/pages/DriversPage";
+import { FleetPage } from "@/pages/FleetPage";
+import { FuelExpensesPage } from "@/pages/FuelExpensesPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { ProfilePage } from "@/pages/ProfilePage";
-import { SignupPage } from "@/pages/SignupPage";
+import { MaintenancePage } from "@/pages/MaintenancePage";
+import { SettingsPage } from "@/pages/SettingsPage";
+import { TripsPage } from "@/pages/TripsPage";
+import { getPrimaryModuleRoute } from "@/lib/transitops";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 
 function RootRedirect() {
   const { isAuthenticated, loading } = useAuth();
@@ -17,36 +25,101 @@ function RootRedirect() {
     );
   }
 
-  return <Navigate to={isAuthenticated ? "/home" : "/login"} replace />;
+  return <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />;
 }
 
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route
-            path="/home"
-            element={
-              <ProtectedRoute>
-                <HomePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<RootRedirect />} />
-        </Routes>
-      </BrowserRouter>
+      <TransitOpsProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <DashboardPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fleet"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <FleetPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/drivers"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <DriversPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/trips"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <TripsPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/maintenance"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <MaintenancePage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fuel-expenses"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <FuelExpensesPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <AnalyticsPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <SettingsPage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to={getPrimaryModuleRoute("Dashboard")} replace />} />
+          </Routes>
+        </BrowserRouter>
+      </TransitOpsProvider>
     </AuthProvider>
   );
 }
